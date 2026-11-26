@@ -22,7 +22,7 @@ Projektet är byggt som ett riktigt API med fokus på REST-principer, rätt stat
 | POST | `/Ads` | Skapar en annons | 201 + Location | 400 |
 | PUT | `/Ads/{id}` | Uppdaterar hela annonsen | 204 | 400 / 404 |
 | DELETE | `/Ads/{id}` | Tar bort en annons | 204 | 404 |
-| PATCH | `/Ads/{id}` | Uppdaterar delar av annonsen *(VG – kommer)* | 204 | 400 / 404 |
+| PATCH | `/Ads/{id}` | Uppdaterar delar av annonsen | 204 | 400 / 404 |
 
 ---
 
@@ -39,6 +39,15 @@ Projektet är byggt som ett riktigt API med fokus på REST-principer, rätt stat
 }
 ```
 Svar: **201 Created** med headern `Location: /Ads/1` och den nya annonsen.
+
+### Ändra priset – `PATCH /Ads/{id}`
+Använd mediatypen `application/json-patch+json`:
+```json
+[
+  { "op": "replace", "path": "/price", "value": 900 }
+]
+```
+Svar: **204 No Content**. Ett ogiltigt värde, t.ex. `-5`, ger **400**.
 
 ---
 
@@ -57,7 +66,12 @@ Svar: **201 Created** med headern `Location: /Ads/1` och den nya annonsen.
 
 ### ✏️ Uppdatera (PUT)
 - Total uppdatering: alla fält ersätts
-- **204 No Content** om det lyckas, **404** om annonsen inte finns
+- **204 No Content** om det lyckas, **400** vid ogiltig data, **404** om annonsen inte finns
+
+### 🩹 Ändra delar (PATCH)
+- Klienten skickar en JSON Patch-lista med operationer, t.ex. `replace` på ett enskilt fält
+- Patchen tillämpas på en kopia, valideras och först därefter sparas
+- **204 No Content** om det lyckas, **400** om patchen eller resultatet är ogiltigt, **404** om annonsen inte finns
 
 ### 🗑️ Ta bort
 - **204 No Content** om det lyckas, **404** om annonsen redan är borttagen eller aldrig har funnits
@@ -79,10 +93,11 @@ Klient (Swagger)  →  AdsController  →  AppDbContext  →  SQL Server
 
 ---
 
-## ✅ Validering *(VG – kommer)*
+## ✅ Validering
 
 - Data annotations på DTO:erna (`[Required]`, `[StringLength]`, `[Range]`)
 - `[ApiController]` svarar automatiskt **400 Bad Request** med felmeddelanden
+- PATCH validerar resultatet med `TryValidateModel` innan något sparas
 
 ---
 
@@ -106,6 +121,7 @@ APIAnnons.Api/
   Models/           Ad
   Migrations/       InitialCreate
   Program.cs        DI, DbContext, OpenAPI och Swagger UI
+  APIAnnons.Api.http  HTTP-anrop för manuell testning
 image/              Bilder till README
 APIAnnons.slnx
 README.md
@@ -118,7 +134,7 @@ README.md
 **Krav:** Visual Studio 2026, .NET 10 SDK, SQL Server LocalDB (ingår i Visual Studio)
 
 1. Klona repot och öppna `APIAnnons.slnx`
-2. Öppna **Tools → NuGet Package Manager → Package Manager Console** och kör:
+2. Öppna **Tools → NuGet Package Manager → Package Manager Console**, välj **APIAnnons.Api** i listan *Default project* och kör:
    ```
    Update-Database
    ```
@@ -143,6 +159,7 @@ Lärdomar:
 - EF Core-paketen måste ha samma huvudversion som .NET, annars blir det konstiga fel
 - `POST` ska ge **201** med en Location-header, inte 200
 - Utan `HasMaxLength` blir alla strängar `nvarchar(max)` i databasen
+- PATCH validerar inte automatiskt: `[ApiController]` körs bara på bindningen, så `TryValidateModel` måste anropas efter att patchen är applicerad
 
 ---
 
