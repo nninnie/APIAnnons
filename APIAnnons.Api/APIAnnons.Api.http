@@ -1,3 +1,5 @@
-@APIAnnons.Api_HostAddress = http://localhost:5076
+@APIAnnons.Api_HostAddress = https://localhost:7034
 
-###
+### Get all ads
+GET {{APIAnnons.Api_HostAddress}}/Ads
+Accept: application/json

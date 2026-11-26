@@ -1,5 +1,6 @@
 ﻿namespace APIAnnons.Api.Models;
 
+// Database entity: the internal shape of an ad, stored in the Ads table
 public class Ad
 {
     public int Id { get; set; }

@@ -1,12 +1,14 @@
 ﻿using APIAnnons.Api.Data;
 using APIAnnons.Api.DTOs;
 using APIAnnons.Api.Models;
+using Microsoft.AspNetCore.JsonPatch;
+using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace APIAnnons.Api.Controllers;
 
-// Handles CRUD operations for ads via /Ads
+// Controller for ads: maps HTTP requests on /Ads to database operations
 [ApiController]
 [Route("[controller]")]
 public class AdsController : ControllerBase
@@ -19,7 +21,7 @@ public class AdsController : ControllerBase
         _context = context;
     }
 
-    // GET /Ads - returns all ads, newest first
+    // Returns all ads, newest first, without tracking changes
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<AdDto>>> GetAll()
@@ -33,7 +35,7 @@ public class AdsController : ControllerBase
         return Ok(ads);
     }
 
-    // GET /Ads/{id} - returns one ad, or 404 if it does not exist
+    // Returns one ad, or 404 if no ad has that id
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -47,7 +49,7 @@ public class AdsController : ControllerBase
         return Ok(ToDto(ad));
     }
 
-    // POST /Ads - creates a new ad and returns 201 with a Location header
+    // Creates an ad and returns 201 with a Location header pointing to the new resource
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -69,7 +71,7 @@ public class AdsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = ad.Id }, ToDto(ad));
     }
 
-    // PUT /Ads/{id} - full update, all fields are replaced
+    // Replaces all fields of an ad, so the client must send every field
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -91,7 +93,7 @@ public class AdsController : ControllerBase
         return NoContent();
     }
 
-    // DELETE /Ads/{id} - deletes an ad, or returns 404 if it does not exist
+    // Removes an ad, or returns 404 if it does not exist
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -107,7 +109,44 @@ public class AdsController : ControllerBase
         return NoContent();
     }
 
-    // Maps an Ad entity to an AdDto in one place
+    // Partially updates an ad: applies a JSON Patch to a copy, validates it, then saves
+    [HttpPatch("{id:int}")]
+    [Consumes("application/json-patch+json")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Patch(int id, JsonPatchDocument<UpdateAdDto> patchDoc)
+    {
+        var ad = await _context.Ads.FindAsync(id);
+
+        if (ad is null)
+            return NotFound();
+
+        var dto = new UpdateAdDto
+        {
+            Title = ad.Title,
+            Description = ad.Description,
+            Price = ad.Price,
+            Category = ad.Category,
+            Location = ad.Location
+        };
+
+        patchDoc.ApplyTo(dto, error => ModelState.AddModelError(string.Empty, error.ErrorMessage));
+
+        if (!TryValidateModel(dto))
+            return ValidationProblem(ModelState);
+
+        ad.Title = dto.Title;
+        ad.Description = dto.Description;
+        ad.Price = dto.Price;
+        ad.Category = dto.Category;
+        ad.Location = dto.Location;
+
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // Maps the database entity to the response DTO, so internal fields stay hidden
     private static AdDto ToDto(Ad ad) => new()
     {
         Id = ad.Id,

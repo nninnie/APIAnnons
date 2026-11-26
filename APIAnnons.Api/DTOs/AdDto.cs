@@ -1,5 +1,6 @@
 ﻿namespace APIAnnons.Api.DTOs;
 
+// Response shape returned to clients: only the fields they should see
 public class AdDto
 {
     public int Id { get; set; }

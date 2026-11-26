@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIAnnons.Api.Data;
 
+// Database context: connects the Ad entity to SQL Server through EF Core
 public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
@@ -11,6 +12,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Ad> Ads => Set<Ad>();
 
+    // Defines database rules that code-first cannot infer: column lengths and price precision
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Ad>(entity =>
