@@ -115,16 +115,17 @@ Klient (Swagger)  →  AdsController  →  AppDbContext  →  SQL Server
 
 ```
 APIAnnons.Api/
-  Controllers/      AdsController
-  Data/             AppDbContext
-  DTOs/             AdDto, CreateAdDto, UpdateAdDto
-  Models/           Ad
-  Migrations/       InitialCreate
-  Program.cs        DI, DbContext, OpenAPI och Swagger UI
-  APIAnnons.Api.http  HTTP-anrop för manuell testning
-image/              Bilder till README
-APIAnnons.slnx
-README.md
+  APIAnnons.Api/          projektmappen
+    Controllers/      AdsController
+    Data/             AppDbContext
+    DTOs/             AdDto, CreateAdDto, UpdateAdDto
+    Models/           Ad
+    Migrations/       InitialCreate
+    Program.cs        DI, DbContext, OpenAPI och Swagger UI
+    APIAnnons.Api.http  HTTP-anrop för manuell testning
+  image/              Bilder till README
+  APIAnnons.slnx
+  README.md
 ```
 
 ---
